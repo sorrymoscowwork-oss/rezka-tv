@@ -25,13 +25,39 @@ jobs:
             -sdk appletvsimulator \
             -configuration Debug \
             -destination 'generic/platform=tvOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -derivedDataPath "$RUNNER_TEMP/SimulatorBuild" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Upload app build
+      - name: Upload simulator build
         uses: actions/upload-artifact@v4
         with:
           name: rezka-tv-simulator-build
-          path: ${{ runner.temp }}/DerivedData/Build/Products/Debug-appletvsimulator/REZKA TV.app
+          path: ${{ runner.temp }}/SimulatorBuild/Build/Products/Debug-appletvsimulator/REZKA TV.app
+          if-no-files-found: error
+
+      - name: Build for physical Apple TV
+        run: |
+          xcodebuild \
+            -project "REZKA TV.xcodeproj" \
+            -scheme "REZKA TV" \
+            -sdk appletvos \
+            -configuration Debug \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath "$RUNNER_TEMP/DeviceBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA for sideloading
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/DeviceBuild/Build/Products/Debug-appletvos/REZKA TV.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -qry "$RUNNER_TEMP/REZKA-TV-unsigned.ipa" Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezka-tv-unsigned-ipa
+          path: ${{ runner.temp }}/REZKA-TV-unsigned.ipa
           if-no-files-found: error
