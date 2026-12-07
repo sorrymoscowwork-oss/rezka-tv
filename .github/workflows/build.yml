@@ -1,0 +1,37 @@
+name: Build tvOS app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for Apple TV Simulator
+        run: |
+          xcodebuild \
+            -project "REZKA TV.xcodeproj" \
+            -scheme "REZKA TV" \
+            -sdk appletvsimulator \
+            -configuration Debug \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload app build
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezka-tv-simulator-build
+          path: ${{ runner.temp }}/DerivedData/Build/Products/Debug-appletvsimulator/REZKA TV.app
+          if-no-files-found: error
